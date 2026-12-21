@@ -1,0 +1,38 @@
+name: 04 Deploy existing version
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+  actions: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-path:
+        description: "Module to deploy, e.g. apps/fra-service/"
+        required: true
+        type: string
+      version:
+        description: "Existing git tag to deploy, scoped as <app-name>/<version> (e.g. fra-service/1.0.0-rc.1)"
+        required: true
+        type: string
+      target-environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options:
+          - dev
+          - agile
+          - staging
+          - prod
+
+jobs:
+  deploy:
+    uses: "ODIDO-Enterprise-Integration/microservice-platform-ci/.github/workflows/deploy-version.yaml@main"
+    with:
+      run-path: ${{ inputs.run-path }}
+      monorepo: true
+      version: ${{ inputs.version }}
+      target-environment: ${{ inputs.target-environment }}
+    secrets: inherit
