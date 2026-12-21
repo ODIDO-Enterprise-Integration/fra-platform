@@ -1,0 +1,99 @@
+name: 01 Build & deploy to dev and agile
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+  actions: read
+  checks: write
+  packages: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip-cache:
+        type: boolean
+        required: false
+        default: false
+        description: "Skip Maven and Quarkus caches for a cold build (use when platform SNAPSHOTs have been updated)."
+  push:
+    branches: [main, develop]
+    paths-ignore:
+      - "**/README.md"
+      - "**/readme.md"
+      - "**/Readme.md"
+
+concurrency:
+  group: build-main-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      app-dirs: ${{ steps.resolve.outputs.app-dirs }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Changed apps
+        id: apps
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          matrix: true
+          dir_names: true
+          dir_names_max_depth: 2
+          files: apps/**
+          files_ignore: |
+            **/README.md
+
+      - name: Shared code (rebuild everything)
+        id: shared
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files: |
+            pom.xml
+            libs/**
+
+      - name: Resolve the change set
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SHARED_CHANGED: ${{ steps.shared.outputs.any_changed }}
+          CHANGED_APP_DIRS: ${{ steps.apps.outputs.all_changed_files }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$SHARED_CHANGED" = "true" ]; then
+            REASON="shared code changed"
+            [ "$EVENT_NAME" = "workflow_dispatch" ] && REASON="manual run"
+            DIRS="$(ls -d apps/*/ | sed 's:/$::' | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+            echo "Rebuilding ALL apps ($REASON)"
+          else
+            DIRS="${CHANGED_APP_DIRS:-[]}"
+          fi
+          echo "Changed app dirs: $DIRS"
+          echo "app-dirs=$DIRS" >> "$GITHUB_OUTPUT"
+
+  monorepo:
+    needs: [changes]
+    uses: ODIDO-Enterprise-Integration/microservice-platform-ci/.github/workflows/monorepo.yaml@main
+    with:
+      changed-app-dirs: ${{ needs.changes.outputs.app-dirs }}
+      target-environment: dev
+      skip-cache: ${{ inputs.skip-cache || false }}
+    secrets: inherit
+
+  deploy-agile:
+    needs: [monorepo]
+    uses: ODIDO-Enterprise-Integration/microservice-platform-ci/.github/workflows/deploy.yaml@main
+    with:
+      changed-services: ${{ needs.monorepo.outputs.changed-services }}
+      target-environment: agile
+      triggered-by: ${{ github.actor }}
+      source-commit: ${{ github.sha }}
+      source-repo: ${{ github.repository }}
+    secrets: inherit

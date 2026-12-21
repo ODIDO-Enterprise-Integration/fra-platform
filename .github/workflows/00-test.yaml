@@ -1,0 +1,25 @@
+name: 00 PR checks
+
+permissions:
+  id-token: write
+  contents: read
+  pull-requests: write
+  actions: read
+  checks: write
+  packages: read
+
+on:
+  pull_request:
+    branches: [main, develop]
+    paths-ignore:
+      - "**/*.md"
+      - "docs/**"
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    uses: "ODIDO-Enterprise-Integration/microservice-platform-ci/.github/workflows/test.yaml@main"
+    secrets: inherit

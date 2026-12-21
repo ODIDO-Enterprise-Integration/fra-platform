@@ -1,0 +1,60 @@
+name: 03 Promote to RC or Release
+
+permissions:
+  actions: read
+  contents: write
+  id-token: write
+  pull-requests: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      run-path:
+        description: "Module to promote, e.g. apps/fra-service/"
+        required: true
+        type: string
+      source-version:
+        description: "Existing dev tag to promote, scoped as <app-name>/<version> (e.g. fra-service/1.0.0-20260605.143022-cb2bc91)"
+        required: true
+        type: string
+      promotion-type:
+        description: "Type of promotion"
+        required: true
+        type: choice
+        options:
+          - rc
+          - release
+      rc-number-override:
+        description: "Optional RC number override (only used for rc promotions; leave empty to auto-increment)"
+        required: false
+        type: string
+        default: ""
+      target-environment:
+        description: "Kept for the promote summary only: monorepo promotions tag and re-tag ECR but do not deploy. Use 04-deploy-version to deploy the promoted version."
+        required: false
+        type: choice
+        options:
+          - ""
+          - dev
+          - agile
+          - staging
+          - prod
+        default: ""
+      deploy-after-tag:
+        description: "Deploy after tagging?"
+        required: false
+        type: boolean
+        default: true
+
+jobs:
+  promote:
+    uses: "ODIDO-Enterprise-Integration/microservice-platform-ci/.github/workflows/promote.yaml@main"
+    with:
+      run-path: ${{ inputs.run-path }}
+      monorepo: true
+      source-version: ${{ inputs.source-version }}
+      promotion-type: ${{ inputs.promotion-type }}
+      rc-number-override: ${{ inputs.rc-number-override }}
+      target-environment: ${{ inputs.target-environment }}
+      deploy-after-tag: ${{ inputs.deploy-after-tag }}
+    secrets: inherit
