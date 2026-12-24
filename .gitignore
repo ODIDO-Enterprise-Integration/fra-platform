@@ -20,4 +20,3 @@ replay_pid*
 
 # Local FRA TLS material; includes a client private key.
 apps/fra-service/certs/
-apps/fra-service/src/main/resources/certs/odido-client-keystore.p12
