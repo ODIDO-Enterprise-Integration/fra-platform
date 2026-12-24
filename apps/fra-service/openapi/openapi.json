@@ -1,0 +1,332 @@
+{
+  "openapi" : "3.0.0",
+  "tags" : [ {
+    "name" : "FRA - Usage and locations",
+    "description" : "Gather usage and location data for a contract"
+  } ],
+  "components" : {
+    "schemas" : {
+      "FraUsageAndLocationsRequest" : {
+        "required" : [ "caseId", "msisdn", "customerCode", "startDate", "endDate" ],
+        "type" : "object",
+        "properties" : {
+          "caseId" : {
+            "pattern" : "^B.*$",
+            "type" : "string"
+          },
+          "msisdn" : {
+            "maxLength" : 20,
+            "pattern" : "^\\+\\d{1,19}$",
+            "type" : "string"
+          },
+          "customerCode" : {
+            "maxLength" : 24,
+            "pattern" : "^[0-9.]+$",
+            "type" : "string"
+          },
+          "startDate" : {
+            "pattern" : "\\S",
+            "type" : "string"
+          },
+          "endDate" : {
+            "pattern" : "\\S",
+            "type" : "string"
+          }
+        }
+      },
+      "FraUsageAndLocationsResponse" : {
+        "type" : "object"
+      },
+      "Error" : {
+        "required" : [ "code", "text" ],
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "description" : "Numeric error code (not HTTP status)",
+            "type" : "integer",
+            "example" : 22
+          },
+          "text" : {
+            "description" : "Human-readable error message",
+            "type" : "string",
+            "example" : "One or more fields are invalid. Invalid fields: {fieldNames}"
+          }
+        }
+      },
+      "ErrorResponse" : {
+        "required" : [ "error" ],
+        "type" : "object",
+        "properties" : {
+          "error" : {
+            "$ref" : "#/components/schemas/Error"
+          }
+        }
+      }
+    }
+  },
+  "paths" : {
+    "/fra/api/v1/brands/usage-and-locations" : {
+      "post" : {
+        "summary" : "Gather usage and location data",
+        "description" : "Validates the request, resolves the IMSI history through NAC and submits the request to FRA. The xAPI headers are validated by the platform headers extension.",
+        "operationId" : "gatherUsageAndLocations",
+        "tags" : [ "FRA - Usage and locations" ],
+        "parameters" : [ {
+          "description" : "Originating channel; forwarded to FRA only",
+          "name" : "xAPI-channel",
+          "in" : "header",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "xAPI-correlationID",
+          "in" : "header",
+          "description" : "Unique identifier of the Business Process instance. Generated if absent.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "3f9b2c6a8d1e4b7f9a521c6e4d8f0a12"
+        }, {
+          "name" : "xAPI-transactionID",
+          "in" : "header",
+          "description" : "Opaque identifier for a business/financial transaction owned by the calling application. Generated when absent; a caller-supplied value always wins.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "7c9e6679742540de944be07fc1f90ae7"
+        }, {
+          "name" : "xAPI-requestID",
+          "in" : "header",
+          "description" : "Per-hop identifier of this request/response pair. Required; max 32 characters.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "3f9b2c6a8d1e4b7f9a521c6e4d8f0a12"
+        }, {
+          "name" : "xAPI-timestamp",
+          "in" : "header",
+          "description" : "Send time of this request.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "2026-07-23T11:57:51.662+02:00"
+        }, {
+          "name" : "xAPI-orgTimestamp",
+          "in" : "header",
+          "description" : "Originating timestamp of this business process.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "2026-07-23T11:57:51.662+02:00"
+        }, {
+          "name" : "xAPI-businessComponent",
+          "in" : "header",
+          "description" : "Identifies the system that initiated this business process.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "Portals"
+        }, {
+          "name" : "xAPI-userID",
+          "in" : "header",
+          "description" : "Identifies the (human) user who initiated this business process.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "10000"
+        }, {
+          "name" : "xAPI-searchKey",
+          "in" : "header",
+          "description" : "Any identifier, that this request should be searchable by.",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "xAPI-serviceProvider",
+          "in" : "header",
+          "description" : "Brand/wholesale party on whose behalf the call is made. Set once by the original consumer, propagated unchanged; never used for authorization.",
+          "schema" : {
+            "type" : "string"
+          },
+          "example" : "Ben"
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FraUsageAndLocationsRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "FRA accepted the request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FraUsageAndLocationsResponse"
+                }
+              }
+            },
+            "headers" : {
+              "xAPI-correlationID" : {
+                "description" : "Unique identifier of the Business Process instance. Generated if absent.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-transactionID" : {
+                "description" : "Opaque identifier for a business/financial transaction owned by the calling application. Generated when absent; a caller-supplied value always wins.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-requestID" : {
+                "description" : "Per-hop identifier of this request/response pair. Required; max 32 characters.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-timestamp" : {
+                "description" : "Send time of this request.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-orgTimestamp" : {
+                "description" : "Originating timestamp of this business process.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-businessComponent" : {
+                "description" : "Identifies the system that initiated this business process.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-userID" : {
+                "description" : "Identifies the (human) user who initiated this business process.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-searchKey" : {
+                "description" : "Any identifier, that this request should be searchable by.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-serviceProvider" : {
+                "description" : "Brand/wholesale party on whose behalf the call is made. Set once by the original consumer, propagated unchanged; never used for authorization.",
+                "schema" : {
+                  "type" : "string"
+                }
+              },
+              "xAPI-channel" : {
+                "description" : "Originating channel",
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "Bad Request",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                },
+                "example" : {
+                  "error" : {
+                    "text" : "One or more fields are invalid. Invalid fields: {fieldNames}",
+                    "code" : 22
+                  }
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "Internal Server Error",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                },
+                "example" : {
+                  "error" : {
+                    "text" : "An unexpected error occurred. Please try again later.",
+                    "code" : 22
+                  }
+                }
+              }
+            }
+          },
+          "422" : {
+            "description" : "Unprocessable Entity",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                },
+                "example" : {
+                  "error" : {
+                    "text" : "The request could not be processed due to a business rule. Please verify the request and try again.",
+                    "code" : 22
+                  }
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "Not Found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                },
+                "example" : {
+                  "error" : {
+                    "text" : "The requested resource was not found.",
+                    "code" : 22
+                  }
+                }
+              }
+            }
+          },
+          "504" : {
+            "description" : "Gateway Timeout",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                },
+                "example" : {
+                  "error" : {
+                    "text" : "The service did not respond in time. Please try again later.",
+                    "code" : 22
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "info" : {
+    "title" : "FRA Service API",
+    "version" : "v1",
+    "description" : "FRA Service - Multibrand usage and location data gather"
+  },
+  "servers" : [ {
+    "url" : "http://localhost:8080",
+    "description" : "Auto generated value"
+  }, {
+    "url" : "http://0.0.0.0:8080",
+    "description" : "Auto generated value"
+  } ]
+}
