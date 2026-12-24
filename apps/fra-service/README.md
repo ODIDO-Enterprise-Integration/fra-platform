@@ -36,8 +36,8 @@ resilience. NAC requests use OAuth2 client credentials; the token provider cache
 it as a bearer authorization header. The shared token endpoint is configured by
 `fra.auth.token.url` and defaults to the Portal Tyk token URL; override it with `FRA_AUTH_TOKEN_URL`.
 
-NAC Tyk calls use the named `nac` TLS configuration in every profile. The truststore and client
-The CA truststore is at `src/main/resources/certs/odido-internal-truststore.p12`; override its path
+NAC Tyk calls use the named `nac` TLS configuration in every profile. The CA truststore is at
+`src/main/resources/certs/odido-internal-truststore.p12`; override its path
 with `NAC_TYK_TRUST_STORE_FILE` if needed. The client keystore contains a private key and must be
 provided as an external file through `NAC_TYK_KEY_STORE_FILE`; do not package or commit it. Set
 `NAC_TYK_TRUST_STORE_PASSWORD` and `NAC_TYK_KEY_STORE_PASSWORD` in the runtime environment or secret
@@ -51,7 +51,6 @@ must not be committed to source. For local development, export them in the shell
 values in AWS and inject them into the workload through Kubernetes ExternalSecrets. This repository
 defines the environment-variable contract; the deployment/secret-store mapping must be provisioned
 in the deployment environment.
-
 ## Package layout
 
 - `client` — outbound REST clients and client models
