@@ -10,21 +10,21 @@ import java.util.List;
 import nl.odido.ei.errors.runtime.api.BusinessException;
 import nl.odido.ei.errors.runtime.api.ErrorCode;
 import nl.odido.ei.fra.client.model.response.NacImsiHistory;
-import nl.odido.ei.fra.v1.dto.request.FraRequestHeaders;
 import nl.odido.ei.fra.v1.dto.request.FraUsageAndLocationsRequest;
 import nl.odido.ei.fra.v1.mapper.impl.FraMapperImpl;
+import nl.odido.ei.headers.runtime.context.ExchangeContext;
 import org.junit.jupiter.api.Test;
 
 class FraMapperImplTest {
 
-  private final FraMapper mapper = new FraMapperImpl();
+  private final FraMapper mapper = new FraMapperImpl(exchangeContext());
 
   @Test
   void mapsHeadersAndAllImsiRecordsInOrder() {
     String xml =
         mapper.toRequestXml(
             request("B123"),
-            headers(),
+            "WEB",
             List.of(
                 new NacImsiHistory("204080123456789", "2026-01-01", "2026-03-31"),
                 new NacImsiHistory("204080987654321", "2026-04-01", "2026-06-30")));
@@ -39,7 +39,7 @@ class FraMapperImplTest {
 
   @Test
   void emptyNacResultProducesNoImsiListElement() {
-    String xml = mapper.toRequestXml(request("B123"), headers(), List.of());
+    String xml = mapper.toRequestXml(request("B123"), "WEB", List.of());
 
     assertTrue(xml.contains("<caseID>B123</caseID>"));
     assertFalse(xml.contains("<IMSIList"));
@@ -47,20 +47,11 @@ class FraMapperImplTest {
 
   @Test
   void omitsBlankOptionalHeadersAndEscapesValues() {
-    FraRequestHeaders noOptionals =
-        new FraRequestHeaders(
-            "correlation",
-            "request",
-            "transaction",
-            "2026-12-09T10:15:30+01:00",
-            "2026-12-09T10:15:29+01:00",
-            "SUGAR",
-            null,
-            " ",
-            null,
-            null);
+    ExchangeContext context = exchangeContext();
+    context.setUserId(null);
+    context.setServiceProvider(null);
 
-    String xml = mapper.toRequestXml(request("B&<123"), noOptionals, List.of());
+    String xml = new FraMapperImpl(context).toRequestXml(request("B&<123"), " ", List.of());
 
     assertTrue(xml.contains("<caseID>B&amp;&lt;123</caseID>"));
     assertFalse(xml.contains("<userID>"));
@@ -127,17 +118,15 @@ class FraMapperImplTest {
         caseId, "+31612345678", "12345", "2026-01-01", "2026-06-30");
   }
 
-  private static FraRequestHeaders headers() {
-    return new FraRequestHeaders(
-        "correlation",
-        "request",
-        "transaction",
-        "2026-12-09T10:15:30+01:00",
-        "2026-12-09T10:15:29+01:00",
-        "SUGAR",
-        "user",
-        "WEB",
-        "TMNL",
-        List.of("ACC-123"));
+  private static ExchangeContext exchangeContext() {
+    ExchangeContext context = new ExchangeContext();
+    context.setCorrelationId("correlation");
+    context.setRequestId("request");
+    context.setTimestamp("2026-12-09T10:15:30+01:00");
+    context.setOrgTimestamp("2026-12-09T10:15:29+01:00");
+    context.setBusinessComponent("SUGAR");
+    context.setUserId("user");
+    context.setServiceProvider("TMNL");
+    return context;
   }
 }

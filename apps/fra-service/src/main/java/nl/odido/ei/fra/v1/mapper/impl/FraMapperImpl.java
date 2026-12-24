@@ -7,6 +7,7 @@ import static nl.odido.ei.fra.common.constants.CommonConstants.XML_ELEMENT_IMSI_
 import static nl.odido.ei.fra.common.constants.CommonConstants.XML_ELEMENT_START_DATE;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import java.io.IOException;
 import java.io.StringReader;
 import java.util.List;
@@ -19,9 +20,9 @@ import nl.odido.ei.errors.runtime.api.ErrorCode;
 import nl.odido.ei.fra.common.constants.CommonConstants;
 import nl.odido.ei.fra.common.util.XmlUtil;
 import nl.odido.ei.fra.client.model.response.NacImsiHistory;
-import nl.odido.ei.fra.v1.dto.request.FraRequestHeaders;
 import nl.odido.ei.fra.v1.dto.request.FraUsageAndLocationsRequest;
 import nl.odido.ei.fra.v1.mapper.FraMapper;
+import nl.odido.ei.headers.runtime.context.ExchangeContext;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.NodeList;
@@ -33,22 +34,29 @@ public class FraMapperImpl implements FraMapper {
 
   private static final String DEFAULT_BUSINESS_TEXT = "FRA rejected the request";
 
+  private final ExchangeContext exchangeContext;
+
+  @Inject
+  public FraMapperImpl(ExchangeContext exchangeContext) {
+    this.exchangeContext = exchangeContext;
+  }
+
   @Override
   public String toRequestXml(
       FraUsageAndLocationsRequest request,
-      FraRequestHeaders headers,
+      String channel,
       List<NacImsiHistory> imsiHistories) {
     StringBuilder xml = new StringBuilder(512);
     xml.append("<request><input><GDPRDataGather_FRA><header>");
     appendElement(xml, "messageID", UUID.randomUUID().toString().replace("-", ""));
-    appendElement(xml, "correlationID", headers.correlationId());
-    appendElement(xml, "businessComponent", headers.businessComponent());
-    appendElement(xml, "orgTimestamp", headers.orgTimestamp());
-    appendElement(xml, "timestamp", headers.timestamp());
-    appendOptional(xml, "requestID", headers.requestId());
-    appendOptional(xml, "userID", headers.userId());
-    appendOptional(xml, "channel", headers.channel());
-    appendOptional(xml, "serviceProvider", headers.serviceProvider());
+    appendElement(xml, "correlationID", exchangeContext.getCorrelationId());
+    appendElement(xml, "businessComponent", exchangeContext.getBusinessComponent());
+    appendElement(xml, "orgTimestamp", exchangeContext.getOrgTimestamp());
+    appendElement(xml, "timestamp", exchangeContext.getTimestamp());
+    appendOptional(xml, "requestID", exchangeContext.getRequestId());
+    appendOptional(xml, "userID", exchangeContext.getUserId());
+    appendOptional(xml, "channel", channel);
+    appendOptional(xml, "serviceProvider", exchangeContext.getServiceProvider());
     xml.append("</header><body>");
     appendElement(xml, XML_ELEMENT_CASE_ID, request.caseId());
     for (NacImsiHistory history : imsiHistories) {

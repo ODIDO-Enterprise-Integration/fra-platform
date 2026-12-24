@@ -13,11 +13,9 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
-import nl.odido.ei.fra.v1.dto.request.FraRequestHeaders;
 import nl.odido.ei.fra.v1.dto.response.FraUsageAndLocationsResponse;
 import nl.odido.ei.fra.v1.dto.request.FraUsageAndLocationsRequest;
 import nl.odido.ei.fra.v1.service.FraUsageAndLocationsService;
-import nl.odido.ei.headers.runtime.context.ExchangeContext;
 import nl.odido.ei.logging.runtime.handler.Logger;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -35,13 +33,10 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 public class BrandController {
 
   private final Logger logger;
-  private final ExchangeContext exchangeContext;
   private final FraUsageAndLocationsService service;
 
-  public BrandController(
-      Logger logger, ExchangeContext exchangeContext, FraUsageAndLocationsService service) {
+  public BrandController(Logger logger, FraUsageAndLocationsService service) {
     this.logger = logger;
-    this.exchangeContext = exchangeContext;
     this.service = service;
   }
 
@@ -67,7 +62,7 @@ public class BrandController {
 
     logger.debug("Processing usage and locations request");
 
-    service.gather(request, toHeaders(channel));
+    service.gather(request, channel);
 
     logger.debug("Usage and locations request completed");
 
@@ -77,17 +72,4 @@ public class BrandController {
         .build();
   }
 
-  private FraRequestHeaders toHeaders(String channel) {
-    return new FraRequestHeaders(
-        exchangeContext.getCorrelationId(),
-        exchangeContext.getRequestId(),
-        exchangeContext.getTransactionId(),
-        exchangeContext.getTimestamp(),
-        exchangeContext.getOrgTimestamp(),
-        exchangeContext.getBusinessComponent(),
-        exchangeContext.getUserId(),
-        channel,
-        exchangeContext.getServiceProvider(),
-        exchangeContext.getSearchKeys());
-  }
 }

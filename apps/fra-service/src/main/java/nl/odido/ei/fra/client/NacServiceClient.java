@@ -24,14 +24,14 @@ import nl.odido.ei.fra.client.model.request.NacImsiHistoryRequest;
 import nl.odido.ei.fra.client.model.response.NacImsiHistory;
 
 @ApplicationScoped
-public class NacClientAdapter {
+public class NacServiceClient {
 
   private final TykClientService tykClientService;
   private final TykTokenProvider tokenProvider;
   private final ObjectMapper objectMapper;
 
   @Inject
-  public NacClientAdapter(
+  public NacServiceClient(
       TykClientService tykClientService,
       TykTokenProvider tokenProvider,
       ObjectMapper objectMapper) {

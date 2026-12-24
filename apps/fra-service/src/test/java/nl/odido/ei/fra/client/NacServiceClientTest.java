@@ -20,18 +20,18 @@ import nl.odido.ei.fra.common.client.auth.TykTokenProvider;
 import nl.odido.ei.fra.client.model.request.NacImsiHistoryRequest;
 import org.junit.jupiter.api.Test;
 
-class NacClientAdapterTest {
+class NacServiceClientTest {
 
   @Test
   void acceptsEmptyArrayFromNac() {
-    NacClientAdapter adapter = adapterReturning(200, "[]");
+    NacServiceClient adapter = adapterReturning(200, "[]");
 
     assertEquals(List.of(), adapter.findImsiHistory(request()));
   }
 
   @Test
   void mapsNacBusinessErrorToBusinessFailure() {
-    NacClientAdapter adapter =
+    NacServiceClient adapter =
         adapterReturning(422, "{\"error\":{\"code\":22,\"text\":\"NAC rejected\"}}");
 
     BusinessException exception =
@@ -42,7 +42,7 @@ class NacClientAdapterTest {
 
   @Test
   void rejectsMalformedNacSuccessPayload() {
-    NacClientAdapter adapter = adapterReturning(200, "{}");
+    NacServiceClient adapter = adapterReturning(200, "{}");
 
     BusinessException exception =
         assertThrows(BusinessException.class, () -> adapter.findImsiHistory(request()));
@@ -64,13 +64,13 @@ class NacClientAdapterTest {
               assertEquals("Bearer access-token", headers.getAuthorization());
               return Response.ok("[]").build();
             });
-    NacClientAdapter adapter =
-        new NacClientAdapter(tykClientService, tokenProvider, new ObjectMapper());
+    NacServiceClient adapter =
+        new NacServiceClient(tykClientService, tokenProvider, new ObjectMapper());
 
     assertEquals(List.of(), adapter.findImsiHistory(request()));
   }
 
-  private static NacClientAdapter adapterReturning(int status, String body) {
+  private static NacServiceClient adapterReturning(int status, String body) {
     TykClientService tykClientService = mock(TykClientService.class);
     TykTokenProvider tokenProvider = mock(TykTokenProvider.class);
     when(tokenProvider.accessToken()).thenReturn("access-token");
@@ -84,7 +84,7 @@ class NacClientAdapterTest {
               }
               return Response.status(status).entity(body).build();
             });
-    return new NacClientAdapter(tykClientService, tokenProvider, new ObjectMapper());
+    return new NacServiceClient(tykClientService, tokenProvider, new ObjectMapper());
   }
 
   private static NacImsiHistoryRequest request() {
